@@ -1,3 +1,5 @@
+import re
+
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .services import plan_route
@@ -13,7 +15,7 @@ def fuel_route(request):
     finish = (data.get("finish") or "").strip()
     if not start or not finish:
         return Response({"error": "Provide both 'start' and 'finish' locations within the USA, e.g. 'Chicago, IL'."}, status=400)
-    if start.lower() == finish.lower():
+    if re.sub(r"[^a-z0-9]", "", start.lower()) == re.sub(r"[^a-z0-9]", "", finish.lower()):
         return Response({"error": "Start and finish must be different locations."}, status=400)
     try:
         return Response(plan_route(start, finish))

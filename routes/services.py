@@ -89,7 +89,7 @@ def geocode(place):
             return hit[0], hit[1], text
     resp = requests.get(
         f"{settings.NOMINATIM_BASE_URL}/search",
-        params={"q": f"{text}, USA", "format": "json", "limit": 1},
+        params={"q": text, "format": "json", "limit": 1, "countrycodes": "us"},
         headers={"User-Agent": "spotter-fuel-route-assessment/1.0"},
         timeout=10)
     resp.raise_for_status()
@@ -174,10 +174,16 @@ def plan_stops(stations, total_miles, range_miles=RANGE_MILES, mpg=MPG):
     if usable[0].mile_marker > 50:
         raise ValueError("No fuel station near the start of this route")
     stops, fuel, idx = [], 0.0, 0
-    # Start at the cheapest station within 50 miles of the start.
-    start_candidates = [s for s in usable if s.mile_marker <= 50]
-    current = min(start_candidates, key=lambda s: s.price)
-    idx = usable.index(current)
+    # Start at the cheapest station near the start (within 25 miles if one
+    # exists, else within 50). Its city-centre position is approximate, so
+    # plan from mile 0 at that station's price: total gallons bought then
+    # equals total distance / mpg, with no uncounted opening miles.
+    start_candidates = [s for s in usable if s.mile_marker <= 25] or \
+        [s for s in usable if s.mile_marker <= 50]
+    chosen = min(start_candidates, key=lambda s: s.price)
+    idx = usable.index(chosen)
+    current = Station(**{**chosen.__dict__, "mile_marker": 0.0})
+    usable = usable[:idx] + [current] + usable[idx + 1:]
     while True:
         remaining = total_miles - current.mile_marker
         # Find first cheaper station (or destination) within range.
@@ -227,6 +233,8 @@ def plan_stops(stations, total_miles, range_miles=RANGE_MILES, mpg=MPG):
 def plan_route(start_text, finish_text):
     slat, slng, start_label = geocode(start_text)
     flat, flng, finish_label = geocode(finish_text)
+    if haversine_miles(slat, slng, flat, flng) < 1.0:
+        raise ValueError("Start and finish must be different locations.")
     distance, duration, coords = fetch_route((slat, slng), (flat, flng))
     stations = stations_along_route(coords)
     stops = plan_stops(stations, distance)

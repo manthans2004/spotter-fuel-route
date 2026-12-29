@@ -1,0 +1,7 @@
+{"info":{"name":"Spotter Fuel Route","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+"item":[
+{"name":"Health","request":{"method":"GET","url":"http://127.0.0.1:8000/api/health/"}},
+{"name":"Short route","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"url":"http://127.0.0.1:8000/api/route/","body":{"mode":"raw","raw":"{\"start\":\"Chicago, IL\",\"finish\":\"Indianapolis, IN\"}"}}},
+{"name":"Medium route","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"url":"http://127.0.0.1:8000/api/route/","body":{"mode":"raw","raw":"{\"start\":\"Dallas, TX\",\"finish\":\"Denver, CO\"}"}}},
+{"name":"Long route","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"url":"http://127.0.0.1:8000/api/route/","body":{"mode":"raw","raw":"{\"start\":\"New York, NY\",\"finish\":\"Los Angeles, CA\"}"}}}
+]}
