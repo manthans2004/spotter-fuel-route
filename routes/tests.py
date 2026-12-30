@@ -79,3 +79,14 @@ class ApiTests(SimpleTestCase):
         r = self.client.post("/api/route/", {"start": "Chicago, IL", "finish": "Indianapolis, IN"}, format="json")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()["total_fuel_cost"], 60.0)
+
+    @patch("routes.views.plan_route")
+    def test_route_browser_accept_html(self, mock_plan):
+        # Regression: opening the GET route in a browser (Accept: text/html)
+        # must render DRF's browsable API, not TemplateDoesNotExist.
+        mock_plan.return_value = {"distance_miles": 796.2, "total_fuel_cost": 217.88, "fuel_stops": []}
+        r = self.client.get("/api/route/", {"start": "Dallas, TX", "finish": "Denver, CO"},
+                            HTTP_ACCEPT="text/html,application/xhtml+xml")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("text/html", r["Content-Type"])
+        self.assertContains(r, "217.88")
